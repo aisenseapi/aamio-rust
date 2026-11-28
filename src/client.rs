@@ -216,7 +216,12 @@ impl Client {
     /// A client for a host, `None` being [`DEFAULT_HOST`]. Keys may be `None` for reads and unsigned writes.
     pub fn new(host: Option<&str>, keys: Option<Keys>) -> Client {
         let tls = native_tls::TlsConnector::new().expect("the platform TLS is available");
-        let agent = ureq::AgentBuilder::new().tls_connector(std::sync::Arc::new(tls)).timeout_connect(Duration::from_secs(15)).timeout(Duration::from_secs(70)).user_agent(USER_AGENT).build();
+        // A redirect is an answer, never followed: ureq followed five, and the
+        // headers went along to wherever they pointed, X-Read, the capability
+        // to read a thread, and X-Scope among them (the health and security
+        // check of 28 November 2026). aamio answers with none, so a redirect
+        // comes from something in between, and it is said as the status it is.
+        let agent = ureq::AgentBuilder::new().tls_connector(std::sync::Arc::new(tls)).timeout_connect(Duration::from_secs(15)).timeout(Duration::from_secs(70)).redirects(0).user_agent(USER_AGENT).build();
         Client { host: host.unwrap_or(DEFAULT_HOST).trim_end_matches('/').to_string(), keys, agent, gates: Mutex::new(HashMap::new()), gate_left: Mutex::new(HashMap::new()) }
     }
 

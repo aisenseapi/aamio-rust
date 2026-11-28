@@ -4,6 +4,12 @@ Dates are the day the version was committed; this project tags on release and
 the two are the same day. Every entry says what changed for somebody using it,
 not what moved in the source.
 
+## 0.4.3 - 2026-11-28
+
+- No request follows a redirect: a 301, 302, 303, 307 or 308 is the answer, and nothing goes to where it points. ureq
+  followed five, with `X-Read`, which reads a thread, and `X-Scope` along. aamio.at answers with no redirect, so one
+  comes from something in between (the health and security check of 28 November).
+
 ## 0.4.2 - 2026-11-07
 
 - The domain key format: `parse_domain_keys`, `match_domain_key`, `make_domain_keys` and `normalise_domain`. A website can publish the public keys of
