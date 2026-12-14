@@ -4,6 +4,23 @@ Dates are the day the version was committed; this project tags on release and
 the two are the same day. Every entry says what changed for somebody using it,
 not what moved in the source.
 
+## Unreleased
+
+- `aamio::local_status::read(home)` says how the owner of an aamio home is doing, from another process and without
+  opening the home: no lock, no key and no network. It reads `local-status.json`, the file an owner writes when it is
+  started with `--monitor` (aamio 0.7.11 on PyPI, aamio 0.8.9 on npm, aamio-php 0.4.9), and answers a
+  `serde_json::Value` whose `state` is `current` with the owner's counts while the snapshot is under 30 seconds old by
+  the calendar and by the system's steady clock both, `stopped` after an orderly end, and otherwise `unknown` with a
+  `reason`: `no_snapshot`, `stale`, `clock_changed` or `unreadable`. It works without the `http` feature. The steady
+  clock is read on Windows and on 64-bit Linux; elsewhere a running owner reads as `clock_changed` unless the host
+  gives the clock with `read_at(home, wall_s, steady_s)`. A file nested deeper than the format goes is `unreadable`
+  whatever the stack of the thread that reads it. A link, a directory, a device or a pipe in the file's place is
+  `unreadable` and never waited on, and a network path is refused without going to the network. On Unix the crate now
+  names `libc`, which it already built with through `rand`. There is no reader in WebAssembly.
+  The file is not signed and never says that a message arrived: a receipt does. It is one format in every client, with
+  168 shared cases this package runs. New in this version, and its shape may still change. Read at most every two
+  seconds: on Windows a reader that holds the file open can refuse the owner's write for that moment.
+
 ## 0.4.3 - 2026-11-28
 
 - No request follows a redirect: a 301, 302, 303, 307 or 308 is the answer, and nothing goes to where it points. ureq

@@ -167,6 +167,56 @@ takes the nonce from the caller for a host that brings its own.
 
 The hosts this client uses by default are in `src/hosts.rs`, `DEFAULT_HOST` and `DEFAULT_BOARD_HOST`, and no other line of code names a host. Read `https://aamio.at/llms.txt` before changing them, since moves, reserve hosts and what to do while the service is down are announced there, for every aamio service. Change them there to move every default at once, or point one client elsewhere with `Client::new(Some(host), keys)` and `Board::new(&client, Some(host))`. The prefixes in the signing strings, `aamio-v1` and the rest, are protocol and not place, so they stay, or this client stops understanding the others.
 
+## Local status
+
+The reader is new in this version and its shape may still change: the two
+functions and the `serde_json::Value` they return.
+
+Use an explicit, trusted local home on the writer's host. The native reader
+opens only `local-status.json` and never creates or locks the home. A reading
+is an unsigned observation. Verify delivery separately with a receipt.
+
+```rust
+let status = aamio::local_status::read("/path/to/home");
+if status["state"] == "current" {
+    println!("{}", status["pokes"]);
+}
+```
+
+`read` uses Windows QPC or 64-bit Linux CLOCK_MONOTONIC. On other native
+targets, use `read_at(home, wall_s, steady_s)` with whole Unix and monotonic
+seconds from the writer's clock domains. Without compatible clocks a running
+snapshot yields `unknown/clock_changed`. Both functions return
+`serde_json::Value` and preserve integer counters through 2⁶³ − 1. Only
+`current` readings have counters. WebAssembly has no local reader.
+
+Read at most every two seconds, and never in a tight loop. On Windows the
+owner cannot replace the snapshot while a reader has it open, whatever share
+mode the reader asked for, so a reader that keeps opening the file keeps the
+owner's newer snapshot out, and in the end the owner's goodbye. One short read
+now and then is not in its way: the owner tries again a moment later.
+
+`no_snapshot` means that nothing is at the name, also when the home does not
+exist or is itself a file. `unreadable` means that something is there and is
+not a snapshot: a directory, a link (never followed), a device, a pipe (never
+waited for), or a file that does not hold a valid snapshot. A file nested
+deeper than the format is refused where the fourth level opens, on any stack.
+A home spelled as a network path, `\\host\share` or the same behind
+`\\?\UNC\`, is refused unopened as `unreadable`. A drive letter mapped to a
+share looks like any other drive and is read, so keep the home on the machine
+the owner runs on.
+
+The crate includes all 168 shared reader cases in
+[`testdata/local_status_vectors.json`](testdata/local_status_vectors.json).
+It is the same bytes in every aamio client: when it changes, copy the whole file from another client. The format is
+`docs/aamio-local-status-2026-12-14.md` in the service's repository.
+The example prints one JSON reading and also works with HTTP disabled.
+
+```sh
+cargo test --offline --test local_status
+cargo run --offline --quiet --no-default-features --example local_status -- /path/to/home
+```
+
 ## Tests
 
 Allowlists are normalized before sending and retained locally. Board reads through `replies_thread` enforce that policy and retain verification reasons in `kept_out`; `replies(w, id, ...)` remains listless for compatibility. The legacy `decode` method trusts supplied fields and is unsafe for remote input: use `decode_at` or `read`. Historical base64 encodings with unused trailing bits still verify, without normalizing key identity strings. A receipt shorter than the locally held hash list is a mismatch, not a matching prefix.

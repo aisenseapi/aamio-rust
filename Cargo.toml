@@ -33,3 +33,9 @@ serde_json = "1"
 # Windows, Secure Transport on macOS, OpenSSL on Linux) needs none.
 ureq = { version = "2", default-features = false, features = ["native-tls"], optional = true }
 native-tls = { version = "0.2", optional = true }
+
+# The local status reader opens the snapshot without following a link and
+# without waiting on a pipe, and those two flags have their numbers here. No
+# new crate comes with it: rand already brings libc on these systems.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
